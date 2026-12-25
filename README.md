@@ -12,6 +12,8 @@
 
 **已验证的环境为初代 iQOO Neo、Android 10、vivo 抽屉桌面。** 最近任务解析依赖系统的诊断输出格式。其他机型、系统版本、分身和工作资料仍需单独验证。
 
+正式版发布后，可在 [GitHub Releases](https://github.com/dingshaohuax/freeze/releases) 下载签名 APK 和 SHA-256 校验文件。
+
 ## 怎么用
 
 | 操作 | 结果 |
@@ -63,5 +65,6 @@
 调试包在 `app/build/outputs/apk/debug/`，未签名发布包在 `app/build/outputs/apk/release/`。**调试签名无法覆盖已有的正式版**，请勿为了解决签名冲突直接卸载仍有冻结项的版本。
 
 - [开发、测试和签名指南](docs/development.md)
+- [配置签名与推送版本标签自动发布](docs/development.md#自动发布)
 - [版本记录](CHANGELOG.md)
 - [Dhizuku API 的 MIT 许可](app/src/main/assets/licenses/LICENSE-Dhizuku-API.txt)

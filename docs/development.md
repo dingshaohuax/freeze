@@ -19,7 +19,46 @@
 
 Windows 上将 `./gradlew` 换成 `.\gradlew.bat`，或运行 `.\build.bat` 完成全部检查及打包。脚本也支持本机已有的 `.local/jdk-21*` 和 `.local/android-sdk`。初次构建需要联网获取依赖。
 
-测试报告在各模块的 `build/reports/tests/`。Lint 报告在 `app/build/reports/lint-results-debug.html`。推送至 main 或创建 PR 时，[Android 工作流](../.github/workflows/android.yml) 执行同一组任务。CI 只保留检查报告和未签名发布包。
+测试报告在各模块的 `build/reports/tests/`。Lint 报告在 `app/build/reports/lint-results-debug.html`。[Android 工作流](../.github/workflows/android.yml) 在推送至 main、创建 PR、手动运行时执行同一组任务，只保留报告和未签名的构建产物。只有推送正式版本标签才进入发布任务。
+
+## 自动发布
+
+### 首次配置签名
+
+在[仓库的 Actions Secrets](https://github.com/dingshaohuax/freeze/settings/secrets/actions) 中创建以下两个 Repository secrets。沿用 2.1.2 的 PKCS#12 签名文件，密钥别名为 `ramreturn`，密钥和文件使用同一个口令。
+
+| 名称 | 内容 |
+| --- | --- |
+| `FREEZE_KEYSTORE_BASE64` | 原始 `.p12` 文件的 Base64 编码 |
+| `FREEZE_KEYSTORE_PASSWORD` | 该文件的口令原文 |
+
+也可以用已登录的 [GitHub CLI](https://cli.github.com/manual/gh_secret_set) 在 PowerShell 中配置。先确认目标仓库，把两个示例路径换成仓库外的文件路径。命令通过标准输入传值，避免在命令历史中留下口令。
+
+```powershell
+$repo = 'dingshaohuax/freeze'
+$key = 'D:\private\ramreturn.p12'
+$passwordFile = 'D:\private\build-pass'
+[Convert]::ToBase64String([IO.File]::ReadAllBytes($key)) | gh secret set FREEZE_KEYSTORE_BASE64 --repo $repo
+if ($LASTEXITCODE) { throw '签名文件配置失败' }
+Get-Content -LiteralPath $passwordFile -TotalCount 1 | gh secret set FREEZE_KEYSTORE_PASSWORD --repo $repo
+if ($LASTEXITCODE) { throw '签名口令配置失败' }
+```
+
+Base64 可直接还原密钥文件，和口令一样需要保密。只给可信维护者工作流修改和标签推送权限。发布任务使用 GitHub 自带的短期令牌，无需另存个人访问令牌。
+
+### 推送版本标签
+
+确认要发布的提交已通过检查，在该提交上执行以下命令。示例版本为 `2.1.3`。
+
+```sh
+git tag v2.1.3
+git push origin v2.1.3
+```
+
+- 标签格式为 `v主版本.次版本.修订号`，三段用十进制数字，不加前导零或预发布后缀。每次发布使用更高的新版本。主版本最大 2099，另两段最大 999。
+- Gradle 从标签生成 `versionName` 和 `versionCode`。升级编号按 `主版本 × 1000000 + 次版本 × 1000 + 修订号` 计算，示例为 `2001003`。本地可用 `./gradlew -PfreezeTag=v2.1.3 :app:assembleRelease` 复现标签构建。未指定标签的日常构建沿用 2.1.2（11）。
+- 测试、Lint 和构建通过后，独立发布任务取回同次构建的 APK 和元数据，核对版本，签名并比对 2.1.2 的公开证书指纹。随后通过 [GitHub CLI](https://cli.github.com/manual/gh_release_create) 生成发布说明，在 [Releases](https://github.com/dingshaohuax/freeze/releases) 中附上 `Freeze-2.1.3.apk` 和 `Freeze-2.1.3.apk.sha256`。
+- 缺少签名配置、口令错误或证书不符时会停止发布。配置修好后，在原标签触发的 Actions 运行中重新运行失败的任务。若构建产物已过期，重新运行全部任务。手动发起的新运行只做检查和构建。
 
 ## 改动从哪里开始
 
@@ -43,7 +82,7 @@ Windows 上将 `./gradlew` 换成 `.\gradlew.bat`，或运行 `.\build.bat` 完�
 
 ## 发布前验证
 
-1. 修改 `app/build.gradle` 中的版本号，更新 [版本记录](../CHANGELOG.md)，完整构建并核对 APK 权限。保持包名与签名一致。
+1. 更新[版本记录](../CHANGELOG.md)，使用计划发布的标签版本完整构建并核对 APK 权限。保持包名与签名一致。
 2. 在专用测试设备上，用可清理的样本验证前台保护、同包多卡片、移除最后一张卡片、白名单加入与移出、拒绝图标创建、重装与解冻。不要让个人资料进入测试样例或截图。
 3. 冻结后检查进程、名称与灰色图标。点灰色图标并返回桌面，核对原位置恢复彩色。另测授权中断和恢复，确认关闭总开关后可解冻全部。
 4. 若调整 targetSdk，单独验证包可见性、权限、前台服务、启动与通知、桌面回调和开机恢复。当前的两项特殊权限需要用户通过 ADB 明确授予。Lint 例外限于这两项声明和侧载版本的目标 SDK 检查。

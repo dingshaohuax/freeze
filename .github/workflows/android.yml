@@ -3,6 +3,7 @@ name: Android
 on:
   push:
     branches: [main]
+    tags: ['v[0-9]+.[0-9]+.[0-9]+']
   pull_request:
   workflow_dispatch:
 
@@ -10,11 +11,12 @@ permissions:
   contents: read
 
 concurrency:
-  group: android-${{ github.workflow }}-${{ github.ref }}
+  group: android-${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
   verify:
+    if: github.event.deleted != true
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
@@ -32,6 +34,8 @@ jobs:
             "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;36.0.0"
           fi
       - name: Test, lint and assemble
+        env:
+          ORG_GRADLE_PROJECT_freezeTag: ${{ github.event_name == 'push' && github.ref_type == 'tag' && github.ref_name || '' }}
         run: ./gradlew --no-daemon :check :app:assembleDebug :app:assembleRelease
       - name: Keep test and lint reports
         if: always()
@@ -47,6 +51,62 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: freeze-unsigned
-          path: app/build/outputs/apk/release/app-release-unsigned.apk
+          path: |
+            app/build/outputs/apk/release/app-release-unsigned.apk
+            app/build/outputs/apk/release/output-metadata.json
           if-no-files-found: error
           retention-days: 14
+
+  release:
+    needs: verify
+    if: github.event_name == 'push' && github.ref_type == 'tag' && !github.event.deleted
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          sparse-checkout: scripts
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Set up Android signing tools
+        run: |
+          if [[ ! -f "$ANDROID_HOME/build-tools/36.0.0/lib/apksigner.jar" ]]; then
+            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "build-tools;36.0.0"
+          fi
+      - uses: actions/download-artifact@v8
+        with:
+          name: freeze-unsigned
+          path: app/build/outputs/apk/release
+      - name: Sign and verify the tagged APK
+        shell: pwsh
+        env:
+          FREEZE_KEYSTORE_BASE64: ${{ secrets.FREEZE_KEYSTORE_BASE64 }}
+          FREEZE_KEYSTORE_PASSWORD: ${{ secrets.FREEZE_KEYSTORE_PASSWORD }}
+        run: |
+          if (!$env:FREEZE_KEYSTORE_BASE64) { throw 'Missing Actions secret FREEZE_KEYSTORE_BASE64' }
+          if (!$env:FREEZE_KEYSTORE_PASSWORD) { throw 'Missing Actions secret FREEZE_KEYSTORE_PASSWORD' }
+          $key = New-TemporaryFile
+          $password = New-TemporaryFile
+          try {
+            [IO.File]::WriteAllBytes($key.FullName, [Convert]::FromBase64String($env:FREEZE_KEYSTORE_BASE64))
+            [IO.File]::WriteAllText($password.FullName, $env:FREEZE_KEYSTORE_PASSWORD)
+            Remove-Item Env:FREEZE_KEYSTORE_BASE64, Env:FREEZE_KEYSTORE_PASSWORD
+            ./scripts/sign-release.ps1 -KeyStore $key.FullName -PasswordFile $password.FullName -Tag $env:GITHUB_REF_NAME
+          } finally {
+            Remove-Item -LiteralPath $key.FullName, $password.FullName -Force
+          }
+      - name: Publish signed APK and checksum
+        working-directory: app/build/outputs/apk/release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          apk="Freeze-${GITHUB_REF_NAME#v}.apk"
+          sha256sum "$apk" > "$apk.sha256"
+          gh release create "$GITHUB_REF_NAME" "$apk" "$apk.sha256" \
+            --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes \
+            --title "冻结 Freeze $GITHUB_REF_NAME"

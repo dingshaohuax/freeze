@@ -2,6 +2,22 @@ plugins {
     id 'com.android.application'
 }
 
+// The original sideloaded build was 2.1.2 (11). Keep ordinary builds unchanged.
+def freezeName = '2.1.2'
+def freezeCode = 11
+def tag = providers.gradleProperty('freezeTag').orNull
+if (tag) {
+    if (!(tag ==~ /v(0|[1-9][0-9]{0,3})\.(0|[1-9][0-9]{0,2})\.(0|[1-9][0-9]{0,2})/)) {
+        throw new GradleException('Expected a release tag like v2.1.3 without leading zeros.')
+    }
+    freezeName = tag.substring(1)
+    def (major, minor, patch) = freezeName.tokenize('.').collect { it.toInteger() }
+    if (major > 2099 || freezeName == '0.0.0') {
+        throw new GradleException('Release versions must be between 0.0.1 and 2099.999.999.')
+    }
+    freezeCode = major * 1_000_000 + minor * 1_000 + patch
+}
+
 android {
     namespace = 'dev.local.ramreturn'
     compileSdk = 36
@@ -13,8 +29,8 @@ android {
         // Sideloaded on Android 10. A Play target update needs a separate package visibility review.
         //noinspection ExpiredTargetSdkVersion
         targetSdk = 29
-        versionCode = 11
-        versionName = '2.1.2'
+        versionCode = freezeCode
+        versionName = freezeName
     }
 
     buildFeatures {
