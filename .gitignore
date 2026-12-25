@@ -1,0 +1,36 @@
+# Local SDK, caches and generated output
+/.local/
+/.gradle/
+/.kotlin/
+/**/build/
+/local.properties
+/captures/
+/.externalNativeBuild/
+/.cxx/
+*.apk
+*.aab
+*.apks
+*.idsig
+*.log
+*.hprof
+
+# Signing and developer-specific credentials
+*.jks
+*.keystore
+*.p12
+*.pfx
+*.pem
+*.key
+**/build-pass
+**/host-private/
+**/keystore.properties
+**/signing.properties
+.env
+.env.*
+
+# Editor and OS files
+.idea/
+*.iml
+.vscode/
+.DS_Store
+Thumbs.db

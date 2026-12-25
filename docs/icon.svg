@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 96 96">
+  <defs>
+    <linearGradient id="ice" x1="0" x2="1" y1="0" y2="1">
+      <stop stop-color="#50b5ff"/>
+      <stop offset=".5" stop-color="#287dff"/>
+      <stop offset="1" stop-color="#1650ca"/>
+    </linearGradient>
+    <path id="arm" d="M48 48V14M38.5 22l9.5 9.5L57.5 22"/>
+  </defs>
+  <rect x="1" y="1" width="94" height="94" rx="24" fill="url(#ice)"/>
+  <g fill="none" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" stroke="white">
+    <use href="#arm"/>
+    <use href="#arm" transform="rotate(60 48 48)" stroke="#d4f5ff"/>
+    <use href="#arm" transform="rotate(120 48 48)"/>
+    <use href="#arm" transform="rotate(180 48 48)" stroke="#d4f5ff"/>
+    <use href="#arm" transform="rotate(240 48 48)"/>
+    <use href="#arm" transform="rotate(300 48 48)" stroke="#d4f5ff"/>
+  </g>
+  <path fill="#2576f4" d="M48 41l6 3.5v7L48 55l-6-3.5v-7Z"/>
+</svg>

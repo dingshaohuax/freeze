@@ -1,0 +1,33 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace = 'dev.local.ramreturn'
+    compileSdk = 36
+    buildToolsVersion = '36.0.0'
+
+    defaultConfig {
+        applicationId = 'dev.local.ramreturn'
+        minSdk = 29
+        // Sideloaded on Android 10. A Play target update needs a separate package visibility review.
+        //noinspection ExpiredTargetSdkVersion
+        targetSdk = 29
+        versionCode = 11
+        versionName = '2.1.2'
+    }
+
+    buildFeatures {
+        buildConfig = true
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    implementation libs.dhizuku
+    testImplementation libs.junit
+}

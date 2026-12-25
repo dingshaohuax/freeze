@@ -1,0 +1,16 @@
+// Each suite has its own in-memory Android stand-ins. They never enter the APK.
+def testedClasses = [icons: 'IconJobs', names: 'AppNames']
+
+subprojects { suite ->
+    apply plugin: 'java'
+
+    tasks.named('compileTestJava', JavaCompile) {
+        source rootProject.file("app/src/main/java/dev/local/ramreturn/${testedClasses[suite.name]}.java")
+        options.encoding = 'UTF-8'
+        options.release = 17
+    }
+
+    dependencies {
+        testImplementation rootProject.libs.junit
+    }
+}
