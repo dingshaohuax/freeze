@@ -39,7 +39,6 @@ final class GrayPin {
     private static final ExecutorService QUEUE = Executors.newSingleThreadExecutor();
     private static Runnable scheduled, delayed;
     private static final String STATE = "frozen";
-    private static final String FORMAT = "colorSync";
     private static final PinSync pending = new PinSync();
 
     // Include the UID and install time. A reinstall must never inherit an old shortcut.
@@ -195,7 +194,7 @@ final class GrayPin {
     private static PersistableBundle state(boolean frozen) {
         PersistableBundle p = new PersistableBundle();
         p.putBoolean(STATE, frozen);
-        p.putBoolean(FORMAT, true);
+        p.putBoolean(PinSync.formatKey(frozen), true);
         return p;
     }
 
@@ -220,7 +219,7 @@ final class GrayPin {
                                 frozen,
                                 prev != null && prev.containsKey(STATE),
                                 prev != null && prev.getBoolean(STATE),
-                                prev != null && prev.getBoolean(FORMAT),
+                                prev != null && prev.getBoolean(PinSync.formatKey(frozen)),
                                 force.contains(row));
                 boolean rename =
                         AppNames.good(Freeze.pkg(row), name) != null
@@ -325,26 +324,6 @@ final class GrayPin {
         source.setBounds(inset, inset, size - inset, size - inset);
         source.draw(canvas);
         canvas.restoreToCount(layer);
-        if (!frozen) return Icon.createWithBitmap(bitmap);
-
-        // Upper left leaves room for the launcher's own lower-right publisher badge.
-        canvas.scale(size / 100f, size / 100f);
-        canvas.translate(19, 19);
-        paint.setColorFilter(null);
-        paint.setColor(0xffffffff);
-        canvas.drawCircle(0, 0, 18, paint);
-        paint.setColor(0xff292929);
-        canvas.drawCircle(0, 0, 16, paint);
-        paint.setColor(0xffffffff);
-        paint.setStyle(Paint.Style.STROKE);
-        paint.setStrokeWidth(2.2f);
-        paint.setStrokeCap(Paint.Cap.ROUND);
-        for (int arm = 0; arm < 6; arm++) {
-            canvas.drawLine(0, 0, 0, -11.5f, paint);
-            canvas.drawLine(-3.3f, -8.8f, 0, -5.8f, paint);
-            canvas.drawLine(3.3f, -8.8f, 0, -5.8f, paint);
-            canvas.rotate(60);
-        }
         return Icon.createWithBitmap(bitmap);
     }
 }

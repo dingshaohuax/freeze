@@ -32,12 +32,17 @@ final class PinSync {
         return drain(atHome);
     }
 
+    // Older pins used colorSync for both states. Only their frozen icons carry a snowflake.
+    static String formatKey(boolean frozen) {
+        return frozen ? "grayOnly" : "colorSync";
+    }
+
     static boolean repaint(
             boolean frozen,
             boolean hasState,
             boolean savedFrozen,
             boolean currentFormat,
             boolean forced) {
-        return forced || !hasState || frozen != savedFrozen || (!frozen && !currentFormat);
+        return forced || !hasState || frozen != savedFrozen || !currentFormat;
     }
 }

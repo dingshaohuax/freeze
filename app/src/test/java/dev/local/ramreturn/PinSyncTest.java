@@ -1,6 +1,8 @@
 package dev.local.ramreturn;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
 
@@ -86,16 +88,22 @@ public final class PinSyncTest {
     }
 
     @Test
+    public void upgradeRepaintsOnlyOldFrozenIconsOnce() {
+        String frozenFormat = PinSync.formatKey(true);
+        String colorFormat = PinSync.formatKey(false);
+        assertTrue(PinSync.repaint(true, true, true, "colorSync".equals(frozenFormat), false));
+        assertFalse(PinSync.repaint(false, true, false, "colorSync".equals(colorFormat), false));
+        assertFalse(PinSync.repaint(true, true, true, "grayOnly".equals(frozenFormat), false));
+    }
+
+    @Test
     public void repaintCoversEveryCombinationOfStateFormatAndForce() {
-        // Without a forced refresh, only an unchanged frozen pin (either format)
-        // or an unchanged, current-format color pin may skip the redraw.
+        // Only an unchanged pin in the current format may skip a normal refresh.
         for (int i = 0; i < 32; i++) {
             boolean frozen = (i & 16) != 0, hasState = (i & 8) != 0;
             boolean savedFrozen = (i & 4) != 0, currentFormat = (i & 2) != 0;
             boolean forced = (i & 1) != 0;
-            boolean unchangedFrozen = frozen && savedFrozen;
-            boolean unchangedColor = !frozen && !savedFrozen && currentFormat;
-            boolean skip = hasState && !forced && (unchangedFrozen || unchangedColor);
+            boolean skip = hasState && !forced && currentFormat && frozen == savedFrozen;
             boolean actual = PinSync.repaint(frozen, hasState, savedFrozen, currentFormat, forced);
             String condition =
                     "frozen="
